@@ -1,0 +1,63 @@
+{
+  "name": "ClearFeed Data: Weekly AI Startup Disclosed-Salary Job Digest (Ashby)",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## ClearFeed Data — Weekly AI Startup Salary Digest\n\n**What it does:** Pulls live open roles with disclosed salary bands from top AI & fintech startups on Ashby (OpenAI, Ramp, Notion, etc.) every Monday and saves them to Google Sheets.\n\n**Setup (2 minutes):**\n1. Add your Apify API token (Apify Free Plan gives $5/mo = ~6,250 jobs — no proxy needed).\n2. Customize `jobBoardNames` with any Ashby startup slugs or URLs.\n3. Keep `onlyWithSalary: true` so you only pay for jobs with compensation data.\n\n**Actor:** https://apify.com/clearfeeddata/ashby-public-jobs-feed?fpr=dy207t",
+        "height": 270,
+        "width": 420,
+        "color": 6
+      },
+      "id": "sticky-ashby",
+      "name": "Setup & Cost Guardrail",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [180, 120]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [{ "field": "weeks", "triggerAtDay": [1], "triggerAtHour": 9 }]
+        }
+      },
+      "id": "trigger-weekly-ashby",
+      "name": "Every Monday 9 AM",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [220, 460]
+    },
+    {
+      "parameters": {
+        "operation": "Run actor and get dataset",
+        "actorId": "clearfeeddata/ashby-public-jobs-feed",
+        "customBody": "={\n  \"jobBoardNames\": [\"openai\", \"ramp\", \"notion\"],\n  \"onlyWithSalary\": true,\n  \"postedWithinHours\": 168,\n  \"maxItemsPerBoard\": 15,\n  \"maxItems\": 45\n}"
+      },
+      "id": "apify-ashby",
+      "name": "Run Ashby Startup Salary Scraper",
+      "type": "@apify/n8n-nodes-apify.apify",
+      "typeVersion": 1,
+      "position": [460, 460]
+    },
+    {
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": { "mode": "list", "value": "YOUR_GOOGLE_SHEET_ID" },
+        "sheetName": { "mode": "name", "value": "Startup Salaries" },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "matchingColumns": ["id"]
+        }
+      },
+      "id": "sheets-ashby",
+      "name": "Save to Google Sheets",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [720, 460]
+    }
+  ],
+  "connections": {
+    "Every Monday 9 AM": { "main": [[{ "node": "Run Ashby Startup Salary Scraper", "type": "main", "index": 0 }]] },
+    "Run Ashby Startup Salary Scraper": { "main": [[{ "node": "Save to Google Sheets", "type": "main", "index": 0 }]] }
+  },
+  "settings": { "executionOrder": "v1" }
+}

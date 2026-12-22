@@ -1,0 +1,10 @@
+{
+  "mcpServers": {
+    "clearfeed-data-apify": {
+      "url": "https://mcp.apify.com/?tools=actors,clearfeeddata/multi-ats-public-jobs-feed,clearfeeddata/workday-public-jobs-feed,clearfeeddata/greenhouse-public-jobs-feed,clearfeeddata/ashby-public-jobs-feed,clearfeeddata/shopify-public-catalog-tracker",
+      "headers": {
+        "Authorization": "Bearer YOUR_APIFY_TOKEN"
+      }
+    }
+  }
+}

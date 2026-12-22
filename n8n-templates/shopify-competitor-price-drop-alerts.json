@@ -1,0 +1,76 @@
+{
+  "name": "ClearFeed Data: Daily Shopify Competitor Price-Drop & Restock Monitor",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## ClearFeed Data — Shopify Competitor Price & Sale Tracker\n\n**What it does:** Monitors competitor Shopify stores or collection URLs daily, tracks active markdowns (`discountPct`) and in-stock status, and logs changes to Google Sheets or Slack.\n\n**Setup (2 minutes):**\n1. Add your Apify API token (Apify Free Plan gives $5/mo = ~12,500 variant rows — no proxy needed).\n2. Replace `storeDomains` with your competitor domains or `/collections/{handle}` URLs.\n3. Optional: pass the previous run's dataset ID into `previousDatasetId` to auto-generate `CATALOG_DIFF` alerts.\n\n**Actor:** https://apify.com/clearfeeddata/shopify-public-catalog-tracker?fpr=dy207t",
+        "height": 290,
+        "width": 420,
+        "color": 5
+      },
+      "id": "sticky-shopify",
+      "name": "Setup & Cost Guardrail",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [180, 120]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [{ "field": "days", "triggerAtHour": 8 }]
+        }
+      },
+      "id": "trigger-daily-shop",
+      "name": "Daily 8 AM Price Check",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [220, 460]
+    },
+    {
+      "parameters": {
+        "operation": "Run actor and get dataset",
+        "actorId": "clearfeeddata/shopify-public-catalog-tracker",
+        "customBody": "={\n  \"storeDomains\": [\n    \"brooklinen.com\",\n    \"allbirds.com\",\n    \"https://brooklinen.com/collections/sheets\"\n  ],\n  \"onlyOnSale\": true,\n  \"onlyInStock\": true,\n  \"maxItemsPerStore\": 25,\n  \"maxItems\": 75\n}"
+      },
+      "id": "apify-shopify",
+      "name": "Run Shopify Price Monitor",
+      "type": "@apify/n8n-nodes-apify.apify",
+      "typeVersion": 1,
+      "position": [460, 460]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "number": [{ "value1": "={{ $json.discountPct }}", "operation": "largerEqual", "value2": 15 }]
+        }
+      },
+      "id": "filter-discounts",
+      "name": "Discount >= 15%",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [700, 460]
+    },
+    {
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": { "mode": "list", "value": "YOUR_GOOGLE_SHEET_ID" },
+        "sheetName": { "mode": "name", "value": "Competitor Sales" },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "matchingColumns": ["id"]
+        }
+      },
+      "id": "sheets-shopify",
+      "name": "Log Discounts to Google Sheets",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [940, 460]
+    }
+  ],
+  "connections": {
+    "Daily 8 AM Price Check": { "main": [[{ "node": "Run Shopify Price Monitor", "type": "main", "index": 0 }]] },
+    "Run Shopify Price Monitor": { "main": [[{ "node": "Discount >= 15%", "type": "main", "index": 0 }]] },
+    "Discount >= 15%": { "main": [[{ "node": "Log Discounts to Google Sheets", "type": "main", "index": 0 }]] }
+  },
+  "settings": { "executionOrder": "v1" }
+}
